@@ -1,6 +1,7 @@
+
 from flask import Flask, request, jsonify, render_template, redirect, url_for
 from flask_login import LoginManager, login_user, login_required, logout_user, current_user
-from database import db, User
+from database import db, User, Project, Story, Sprint, Task, Retrospective
 from datetime import datetime
 from functools import wraps
 import os
@@ -41,6 +42,10 @@ def role_required(*allowed_roles):
             return f(*args, **kwargs)
         return decorated_function
     return decorator
+
+
+def get_project(project_id):
+    return db.session.get(Project, project_id)
 
 
 @app.route("/")
@@ -135,6 +140,124 @@ def me():
         "email": current_user.email,
         "role": current_user.role
     })
+
+
+# USER MANAGEMENT
+
+@app.route("/api/users", methods=["GET"])
+@login_required
+def users():
+    result = User.query.all()
+    return jsonify([{
+        "id": u.id,
+        "name": u.name,
+        "email": u.email,
+        "role": u.role
+    } for u in result])
+
+
+# PROJECT MANAGEMENT
+
+@app.route("/api/projects", methods=["GET", "POST"])
+@login_required
+def projects():
+    if request.method == "POST":
+        if current_user.role != "Product Owner":
+            return error("Access denied: Only Product Owners can create new projects.", 403)
+
+        data = request.get_json(silent=True) or {}
+        name = data.get("name", "").strip()
+
+        if not name:
+            return error("Project name is required.")
+
+        project = Project(
+            name=name,
+            description=data.get("description", ""),
+            owner_id=current_user.id
+        )
+
+        db.session.add(project)
+        db.session.commit()
+
+        return jsonify({
+            "success": True,
+            "id": project.id,
+            "name": project.name
+        }), 201
+
+    result = Project.query.order_by(Project.created_at.desc()).all()
+
+    return jsonify([{
+        "id": p.id,
+        "name": p.name,
+        "description": p.description,
+        "created_at": p.created_at.isoformat(),
+        "owner": p.owner.name if p.owner else "Unknown",
+        "owner_role": p.owner.role if p.owner else ""
+    } for p in result])
+
+
+# USER STORIES / PRODUCT BACKLOG
+
+@app.route("/api/projects/<int:project_id>/stories", methods=["GET", "POST"])
+@login_required
+def stories(project_id):
+    project = get_project(project_id)
+
+    if not project:
+        return error("Project not found.", 404)
+
+    if request.method == "POST":
+        if current_user.role != "Product Owner":
+            return error("Access denied: Only Product Owners can add user stories.", 403)
+
+        data = request.get_json(silent=True) or {}
+        title = data.get("title", "").strip()
+        points = data.get("points", 1)
+
+        if not title:
+            return error("Story title is required.")
+
+        try:
+            points = int(points)
+            if points < 1 or points > 100:
+                return error("Story points must be between 1 and 100.")
+        except (ValueError, TypeError):
+            return error("Story points must be a number.")
+
+        priority = data.get("priority", "Medium")
+
+        if priority not in ["Low", "Medium", "High", "Critical"]:
+            return error("Invalid priority.")
+
+        story = Story(
+            title=title,
+            description=data.get("description", ""),
+            priority=priority,
+            points=points,
+            project_id=project.id
+        )
+
+        db.session.add(story)
+        db.session.commit()
+
+        return jsonify({
+            "success": True,
+            "id": story.id,
+            "message": "User story created."
+        }), 201
+
+    result = Story.query.filter_by(project_id=project.id).all()
+
+    return jsonify([{
+        "id": s.id,
+        "title": s.title,
+        "description": s.description,
+        "priority": s.priority,
+        "points": s.points,
+        "status": s.status
+    } for s in result])
 
 
 with app.app_context():

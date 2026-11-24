@@ -18,3 +18,25 @@ class User(UserMixin, db.Model):
 
     def check_password(self, password):
         return check_password_hash(self.password, password)
+
+
+class Project(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(150), nullable=False)
+    description = db.Column(db.Text)
+    owner_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    owner = db.relationship("User", backref="projects")
+
+
+class Story(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    priority = db.Column(db.String(30), default="Medium")
+    points = db.Column(db.Integer, default=1)
+    status = db.Column(db.String(30), default="Backlog")
+    project_id = db.Column(db.Integer, db.ForeignKey("project.id"), nullable=False)
+
+    project = db.relationship("Project", backref="stories")
