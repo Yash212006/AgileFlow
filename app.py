@@ -260,6 +260,237 @@ def stories(project_id):
     } for s in result])
 
 
+# SPRINT MANAGEMENT
+
+@app.route("/api/projects/<int:project_id>/sprints", methods=["GET", "POST"])
+@login_required
+def sprints(project_id):
+    project = get_project(project_id)
+
+    if not project:
+        return error("Project not found.", 404)
+
+    if request.method == "POST":
+        if current_user.role not in ["Scrum Master", "Product Owner"]:
+            return error("Access denied: Only Scrum Masters and Product Owners can create sprints.", 403)
+
+        data = request.get_json(silent=True) or {}
+
+        try:
+            start = datetime.strptime(data["start_date"], "%Y-%m-%d").date()
+            end = datetime.strptime(data["end_date"], "%Y-%m-%d").date()
+        except (KeyError, ValueError, TypeError):
+            return error("Provide valid start_date and end_date (YYYY-MM-DD).")
+
+        name = data.get("name", "").strip()
+
+        if not name:
+            return error("Sprint name is required.")
+
+        if end < start:
+            return error("End date cannot be before start date.")
+
+        sprint = Sprint(
+            name=name,
+            goal=data.get("goal", ""),
+            start_date=start,
+            end_date=end,
+            project_id=project.id
+        )
+
+        db.session.add(sprint)
+        db.session.commit()
+
+        return jsonify({
+            "success": True,
+            "id": sprint.id,
+            "message": "Sprint created."
+        }), 201
+
+    result = Sprint.query.filter_by(project_id=project.id).all()
+
+    return jsonify([{
+        "id": s.id,
+        "name": s.name,
+        "goal": s.goal,
+        "start_date": s.start_date.isoformat(),
+        "end_date": s.end_date.isoformat(),
+        "status": s.status
+    } for s in result])
+
+
+@app.route("/api/sprints/<int:sprint_id>", methods=["PATCH"])
+@login_required
+def update_sprint(sprint_id):
+    if current_user.role not in ["Scrum Master", "Product Owner"]:
+        return error("Access denied: Only Scrum Masters and Product Owners can update sprint status.", 403)
+
+    sprint = db.session.get(Sprint, sprint_id)
+    if not sprint:
+        return error("Sprint not found.", 404)
+
+    data = request.get_json() or {}
+    status = data.get("status")
+
+    allowed_statuses = ["Planned", "Active", "Completed"]
+
+    if status not in allowed_statuses:
+        return error("Invalid sprint status.")
+
+    if status == "Active":
+        active_sprint = Sprint.query.filter_by(
+            project_id=sprint.project_id,
+            status="Active"
+        ).first()
+
+        if active_sprint and active_sprint.id != sprint.id:
+            return error("Another sprint is already active.")
+
+    sprint.status = status
+    db.session.commit()
+
+    return jsonify({
+        "success": True,
+        "message": "Sprint status updated successfully",
+        "sprint_id": sprint.id,
+        "status": sprint.status
+    }), 200
+
+
+# TASK MANAGEMENT
+
+@app.route("/api/tasks", methods=["GET", "POST"])
+@login_required
+def tasks():
+    if request.method == "POST":
+        if current_user.role not in ["Developer", "Product Owner"]:
+            return error("Access denied: Only Developers and Product Owners can create tasks.", 403)
+
+        data = request.get_json(silent=True) or {}
+
+        title = data.get("title", "").strip()
+
+        if not title:
+            return error("Task title is required.")
+
+        try:
+            story_id = int(data["story_id"])
+        except (KeyError, ValueError, TypeError):
+            return error("A valid story_id is required.")
+
+        story = db.session.get(Story, story_id)
+
+        if not story or not get_project(story.project_id):
+            return error("Story not found.", 404)
+
+        # Check for active sprint in this project
+        active_sprint = Sprint.query.filter_by(
+            project_id=story.project_id,
+            status="Active"
+        ).first()
+
+        if not active_sprint:
+            return error("Tasks can only be added to an active sprint. Please start a sprint first.", 400)
+
+        sprint_id = data.get("sprint_id")
+        if sprint_id is not None and sprint_id != "":
+            try:
+                sprint_id_int = int(sprint_id)
+            except (ValueError, TypeError):
+                return error("Invalid sprint ID.")
+
+            if sprint_id_int != active_sprint.id:
+                target_sprint = db.session.get(Sprint, sprint_id_int)
+                if target_sprint and target_sprint.project_id == story.project_id:
+                    return error(f"Tasks can only be added to an active sprint. Sprint '{target_sprint.name}' is currently {target_sprint.status.lower()}.", 400)
+                return error("Tasks can only be added to the active sprint.", 400)
+
+        sprint = active_sprint
+
+        assigned_to = data.get("assigned_to")
+
+        if assigned_to is not None and assigned_to != "":
+            try:
+                assigned_to = int(assigned_to)
+            except (ValueError, TypeError):
+                return error("Invalid assigned user ID.")
+
+            if not db.session.get(User, assigned_to):
+                return error("Assigned user not found.", 404)
+        else:
+            assigned_to = None
+
+        task = Task(
+            title=title,
+            description=data.get("description", ""),
+            story_id=story.id,
+            sprint_id=sprint.id,
+            assigned_to=assigned_to
+        )
+
+        db.session.add(task)
+        db.session.commit()
+
+        return jsonify({
+            "success": True,
+            "id": task.id,
+            "message": "Task created."
+        }), 201
+
+    result = Task.query.all()
+
+    return jsonify([{
+        "id": t.id,
+        "title": t.title,
+        "description": t.description,
+        "status": t.status,
+        "story_id": t.story_id,
+        "sprint_id": t.sprint_id,
+        "assigned_to": t.assigned_to,
+        "assignee": t.assignee.name if t.assignee else None
+    } for t in result])
+
+
+@app.route("/api/tasks/<int:task_id>", methods=["PATCH"])
+@login_required
+def update_task(task_id):
+    if current_user.role not in ["Developer", "Product Owner"]:
+        return error("Access denied: Only Developers and Product Owners can update task status or assignments.", 403)
+
+    task = db.session.get(Task, task_id)
+
+    if not task:
+        return error("Task not found.", 404)
+
+    data = request.get_json(silent=True) or {}
+
+    if "status" in data:
+        if data["status"] not in ["To Do", "In Progress", "Review", "Done"]:
+            return error("Invalid task status.")
+
+        task.status = data["status"]
+
+    if "assigned_to" in data:
+        user_id = data["assigned_to"]
+
+        if user_id is None or user_id == "":
+            task.assigned_to = None
+        else:
+            try:
+                user_id = int(user_id)
+            except (ValueError, TypeError):
+                return error("Invalid user ID.")
+
+            if not db.session.get(User, user_id):
+                return error("Assigned user not found.", 404)
+
+            task.assigned_to = user_id
+
+    db.session.commit()
+
+    return jsonify({"success": True, "message": "Task updated."})
+
+
 with app.app_context():
     db.create_all()
 

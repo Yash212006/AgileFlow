@@ -1,74 +1,108 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AgileFlow - Agile Project Management</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/style.css">
+    <title>AgileFlow | Project Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-    <div id="toast" class="toast-custom d-none"></div>
+<div id="loginScreen" class="login-screen">
+    <div class="login-card">
+        <div class="brand-icon"><i class="bi bi-kanban-fill"></i></div>
+        <h2>AgileFlow</h2>
+        <p>Manage projects. Empower teams. Deliver faster.</p>
+        <div id="loginError" class="alert alert-danger d-none"></div>
 
-    <div id="authScreen" class="auth-overlay">
-        <div class="auth-card" id="loginBox">
-            <div class="auth-logo"><i class="bi bi-kanban-fill"></i></div>
-            <h2>AgileFlow</h2>
-            <p class="auth-subtitle">Manage projects. Empower teams. Deliver faster.</p>
-            <div id="authError" class="alert alert-danger d-none py-2 px-3 small"></div>
+        <div id="loginBox">
             <form id="loginForm">
-                <div class="mb-3"><input type="email" class="form-control" id="loginEmail" placeholder="name@company.com" required></div>
-                <div class="mb-3"><input type="password" class="form-control" id="loginPassword" placeholder="Password" required></div>
-                <button type="submit" class="btn btn-primary w-100 py-2">Sign In</button>
+                <input class="form-control mb-3" type="email" id="loginEmail" placeholder="Email address" required>
+                <input class="form-control mb-3" type="password" id="loginPassword" placeholder="Password" required>
+                <button class="btn btn-primary w-100">Sign In</button>
             </form>
-            <p class="text-center mt-4 small text-secondary">New to AgileFlow? <a href="#" id="toRegister" class="text-primary text-decoration-none fw-semibold">Create account</a></p>
+            <hr>
+            <p class="small mb-0">New to AgileFlow? <a href="#" id="showRegister">Create account</a></p>
         </div>
-        <div class="auth-card d-none" id="registerBox">
-            <div class="auth-logo"><i class="bi bi-kanban-fill"></i></div>
-            <h2>Get started</h2>
-            <p class="auth-subtitle">Create your AgileFlow workspace account</p>
-            <div id="regError" class="alert alert-danger d-none py-2 px-3 small"></div>
+
+        <div id="registerBox" class="d-none">
             <form id="registerForm">
-                <div class="mb-3"><input type="text" class="form-control" id="regName" placeholder="Full name" required></div>
-                <div class="mb-3"><input type="email" class="form-control" id="regEmail" placeholder="name@company.com" required></div>
-                <div class="mb-3"><input type="password" class="form-control" id="regPassword" placeholder="Password (min 6 chars)" required></div>
-                <div class="mb-3">
-                    <select class="form-select" id="regRole" required>
-                        <option value="Developer">Developer</option>
-                        <option value="Scrum Master">Scrum Master</option>
-                        <option value="Product Owner">Product Owner</option>
-                    </select>
-                </div>
-                <button type="submit" class="btn btn-primary w-100 py-2">Create Account</button>
+                <input class="form-control mb-2" id="regName" placeholder="Full name" required>
+                <input class="form-control mb-2" id="regEmail" type="email" placeholder="Email address" required>
+                <input class="form-control mb-2" id="regPassword" type="password" placeholder="Password (6+ characters)" required>
+                <select class="form-select mb-3" id="regRole">
+                    <option>Developer</option>
+                    <option>Product Owner</option>
+                    <option>Scrum Master</option>
+                </select>
+                <button class="btn btn-primary w-100 mb-2">Create Account & Sign In</button>
             </form>
-            <p class="text-center mt-4 small text-secondary">Already have an account? <a href="#" id="toLogin" class="text-primary text-decoration-none fw-semibold">Sign in</a></p>
+            <hr>
+            <p class="small mb-0">Already have an account? <a href="#" id="showLogin">Sign in</a></p>
         </div>
     </div>
+</div>
 
-    <div id="appShell" class="d-none app-wrapper">
-        <aside class="sidebar">
-            <div class="brand"><i class="bi bi-kanban-fill"></i><span>AgileFlow</span></div>
-            <div class="sidebar-user px-3 py-2 border-top border-bottom border-light border-opacity-10 mb-3">
-                <div class="fw-semibold text-truncate" id="userName">User</div>
-                <div class="badge bg-primary" id="userRoleBadge">Role</div>
+<div id="appScreen" class="app-layout d-none">
+    <aside class="sidebar">
+        <div class="brand"><i class="bi bi-kanban-fill"></i> AgileFlow</div>
+        <div class="workspace-label">WORKSPACE</div>
+        <nav>
+            <a class="nav-link active" data-page="dashboard"><i class="bi bi-grid"></i> Overview</a>
+            <a class="nav-link" data-page="projects"><i class="bi bi-folder"></i> Projects</a>
+            <a class="nav-link" data-page="backlog"><i class="bi bi-list-task"></i> Product Backlog</a>
+            <a class="nav-link" data-page="sprints"><i class="bi bi-calendar-week"></i> Sprints</a>
+            <a class="nav-link" data-page="kanban"><i class="bi bi-kanban"></i> Kanban Board</a>
+            <a class="nav-link" data-page="analytics"><i class="bi bi-bar-chart"></i> Analytics</a>
+            <a class="nav-link" data-page="retro"><i class="bi bi-chat-square-text"></i> Retrospective</a>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="user-avatar" id="avatar">L</div>
+            <div class="user-info">
+                <strong id="userName">User</strong>
+                <small id="userRole">Developer</small>
             </div>
-            <nav class="sidebar-nav">
-                <a class="nav-link active" data-page="projects"><i class="bi bi-folder2-open"></i> Projects</a>
-                <a class="nav-link" data-page="backlog"><i class="bi bi-list-task"></i> Product Backlog</a>
-            </nav>
-            <div class="px-3 mt-auto mb-3">
-                <button class="btn btn-outline-danger btn-sm w-100" id="logoutBtn"><i class="bi bi-box-arrow-right me-1"></i> Sign Out</button>
-            </div>
-        </aside>
+            <button class="logout-btn" onclick="logout()" title="Logout"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
+    </aside>
 
-        <main class="main-content">
-            <header class="topbar">
-                <div class="d-flex align-items-center gap-3">
-                    <h4 class="mb-0" id="pageTitle">Projects</h4>
-                    <select id="projectSelect" class="form-select form-select-sm" style="min-width: 200px;"></select>
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <div class="small text-secondary">WORKSPACE / <span id="breadcrumb">OVERVIEW</span></div>
+                <h4 id="pageTitle">Overview</h4>
+            </div>
+            <div class="topbar-right">
+                <span class="status-dot"></span><span class="small">Workspace active</span>
+                <div class="top-avatar" id="topAvatar">L</div>
+            </div>
+        </header>
+
+        <div class="content-area">
+            <div id="noProject" class="alert alert-info d-none">Create a project to get started.</div>
+
+            <section id="page-dashboard" class="page-section">
+                <div class="welcome-row">
+                    <div>
+                        <h3>Welcome back, <span id="welcomeName">User</span> 👋</h3>
+                        <p>Here's what's happening with your project today.</p>
+                    </div>
+                    <button class="btn btn-primary" id="btnNewProject" onclick="showPage('projects')"><i class="bi bi-plus-lg"></i> New Project</button>
                 </div>
-            </header>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3"><div class="stat-card"><div class="stat-icon purple"><i class="bi bi-folder2-open"></i></div><span>Total Projects</span><h2 id="totalProjects">0</h2><small>In your workspace</small></div></div>
+                    <div class="col-md-3"><div class="stat-card"><div class="stat-icon blue"><i class="bi bi-calendar-check"></i></div><span>Total Sprints</span><h2 id="totalSprints">0</h2><small>Planned iterations</small></div></div>
+                    <div class="col-md-3"><div class="stat-card"><div class="stat-icon orange"><i class="bi bi-list-check"></i></div><span>Total Tasks</span><h2 id="totalTasks">0</h2><small>Across selected project</small></div></div>
+                    <div class="col-md-3"><div class="stat-card"><div class="stat-icon green"><i class="bi bi-check-circle"></i></div><span>Completed</span><h2 id="completedTasks">0</h2><small>Finished tasks</small></div></div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-7"><div class="panel"><div class="panel-heading"><div><h5>Task Distribution</h5><small>Current project progress</small></div></div><canvas id="taskChart" height="220"></canvas></div></div>
+                    <div class="col-lg-5"><div class="panel"><h5>Project Completion</h5><div class="progress-ring"><strong id="completion">0%</strong></div><p class="text-secondary text-center small">Tasks completed successfully</p><div class="d-flex justify-content-between small"><span>Completed</span><strong id="doneCount">0</strong></div><div class="d-flex justify-content-between small mt-2"><span>Remaining</span><strong id="remainingCount">0</strong></div></div></div>
+                </div>
+            </section>
 
             <section id="page-projects" class="page-section">
                 <div class="section-heading"><div><h3>Projects</h3><p>Manage your team's projects.</p></div></div>
@@ -109,9 +143,335 @@
                 </div>
                 <div class="panel"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>User Story</th><th>Priority</th><th>Points</th><th>Status</th><th>Actions</th></tr></thead><tbody id="storyList"></tbody></table></div></div>
             </section>
-        </main>
-    </div>
 
-    <script src="/static/js/script.js"></script>
+            <section id="page-sprints" class="page-section d-none">
+                <div class="section-heading"><div><h3>Sprint Planning</h3><p>Organize work into focused iterations.</p></div></div>
+                <div class="panel mb-3" id="sprintCreatePanel">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5>Create Sprint</h5>
+                        <span class="badge bg-primary">Scrum Master & PO</span>
+                    </div>
+                    <div id="sprintRoleNotice" class="alert alert-secondary d-none mb-0">
+                        <i class="bi bi-lock-fill me-1"></i> Only <strong>Scrum Masters</strong> and <strong>Product Owners</strong> can plan iterations and create sprints.
+                    </div>
+                    <form id="sprintForm" class="row g-2">
+                        <div class="col-md-3"><input class="form-control" id="sprintName" placeholder="Sprint name" required></div>
+                        <div class="col-md-3"><input class="form-control" id="sprintGoal" placeholder="Sprint goal"></div>
+                        <div class="col-md-2"><label class="small">Start date</label><input class="form-control" id="sprintStart" type="date" required></div>
+                        <div class="col-md-2"><label class="small">End date</label><input class="form-control" id="sprintEnd" type="date" required></div>
+                        <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100">Create Sprint</button></div>
+                    </form>
+                </div>
+                <div id="sprintList" class="row g-3"></div>
+            </section>
+
+            <section id="page-kanban" class="page-section d-none">
+                <div class="section-heading">
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <h3 class="mb-0">Kanban Board</h3>
+                            <span id="kanbanActiveSprintBadge" class="badge bg-secondary">No Active Sprint</span>
+                        </div>
+                        <p class="mb-0">Track and manage tasks for the active sprint workflow.</p>
+                    </div>
+                </div>
+                <div class="panel mb-3" id="taskCreatePanel">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5>Create Task</h5>
+                        <span class="badge bg-primary">Developer & PO</span>
+                    </div>
+                    <div id="noActiveSprintWarning" class="alert alert-warning d-none mb-0">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i><strong>No active sprint!</strong> Tasks can only be added to an active sprint. Go to <a href="#" onclick="showPage('sprints')" class="alert-link">Sprint Planning</a> to start an iteration first.
+                    </div>
+                    <div id="taskRoleNotice" class="alert alert-secondary d-none mb-0">
+                        <i class="bi bi-lock-fill me-1"></i> Only <strong>Developers</strong> and <strong>Product Owners</strong> can create and manage technical tasks on the Kanban board.
+                    </div>
+                    <form id="taskForm" class="row g-2">
+                        <div class="col-md-3"><input class="form-control" id="taskTitle" placeholder="Task name" required></div>
+                        <div class="col-md-3"><select class="form-select" id="taskStory" required></select></div>
+                        <div class="col-md-3"><select class="form-select bg-light text-primary fw-semibold" id="taskSprint" required></select></div>
+                        <div class="col-md-3"><select class="form-select" id="taskAssignee"><option value="">Assignee (Optional)</option></select></div>
+                        <div class="col-md-12 text-end"><button class="btn btn-primary">Add Task to Active Sprint</button></div>
+                    </form>
+                </div>
+                <div class="kanban-board">
+                    <div class="kanban-column"><h6>TO DO <span id="countTodo">0</span></h6><div id="todoTasks" class="task-list"></div></div>
+                    <div class="kanban-column"><h6>IN PROGRESS <span id="countProgress">0</span></h6><div id="progressTasks" class="task-list"></div></div>
+                    <div class="kanban-column"><h6>REVIEW <span id="countReview">0</span></h6><div id="reviewTasks" class="task-list"></div></div>
+                    <div class="kanban-column"><h6>DONE <span id="countDone">0</span></h6><div id="doneTasks" class="task-list"></div></div>
+                </div>
+            </section>
+
+            
+        </div>
+    </main>
+</div>
+
+<div class="toast-message" id="toast"></div>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>E html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgileFlow | Project Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div id="loginScreen" class="login-screen">
+    <div class="login-card">
+        <div class="brand-icon"><i class="bi bi-kanban-fill"></i></div>
+        <h2>AgileFlow</h2>
+        <p>Manage projects. Empower teams. Deliver faster.</p>
+        <div id="loginError" class="alert alert-danger d-none"></div>
+
+        <div id="loginBox">
+            <form id="loginForm">
+                <input class="form-control mb-3" type="email" id="loginEmail" placeholder="Email address" required>
+                <input class="form-control mb-3" type="password" id="loginPassword" placeholder="Password" required>
+                <button class="btn btn-primary w-100">Sign In</button>
+            </form>
+            <hr>
+            <p class="small mb-0">New to AgileFlow? <a href="#" id="showRegister">Create account</a></p>
+        </div>
+
+        <div id="registerBox" class="d-none">
+            <form id="registerForm">
+                <input class="form-control mb-2" id="regName" placeholder="Full name" required>
+                <input class="form-control mb-2" id="regEmail" type="email" placeholder="Email address" required>
+                <input class="form-control mb-2" id="regPassword" type="password" placeholder="Password (6+ characters)" required>
+                <select class="form-select mb-3" id="regRole">
+                    <option>Developer</option>
+                    <option>Product Owner</option>
+                    <option>Scrum Master</option>
+                </select>
+                <button class="btn btn-primary w-100 mb-2">Create Account & Sign In</button>
+            </form>
+            <hr>
+            <p class="small mb-0">Already have an account? <a href="#" id="showLogin">Sign in</a></p>
+        </div>
+    </div>
+</div>
+
+<div id="appScreen" class="app-layout d-none">
+    <aside class="sidebar">
+        <div class="brand"><i class="bi bi-kanban-fill"></i> AgileFlow</div>
+        <div class="workspace-label">WORKSPACE</div>
+        <nav>
+            <a class="nav-link active" data-page="dashboard"><i class="bi bi-grid"></i> Overview</a>
+            <a class="nav-link" data-page="projects"><i class="bi bi-folder"></i> Projects</a>
+            <a class="nav-link" data-page="backlog"><i class="bi bi-list-task"></i> Product Backlog</a>
+            <a class="nav-link" data-page="sprints"><i class="bi bi-calendar-week"></i> Sprints</a>
+            <a class="nav-link" data-page="kanban"><i class="bi bi-kanban"></i> Kanban Board</a>
+            <a class="nav-link" data-page="analytics"><i class="bi bi-bar-chart"></i> Analytics</a>
+            <a class="nav-link" data-page="retro"><i class="bi bi-chat-square-text"></i> Retrospective</a>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="user-avatar" id="avatar">L</div>
+            <div class="user-info">
+                <strong id="userName">User</strong>
+                <small id="userRole">Developer</small>
+            </div>
+            <button class="logout-btn" onclick="logout()" title="Logout"><i class="bi bi-box-arrow-right"></i></button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <div class="small text-secondary">WORKSPACE / <span id="breadcrumb">OVERVIEW</span></div>
+                <h4 id="pageTitle">Overview</h4>
+            </div>
+            <div class="topbar-right">
+                <span class="status-dot"></span><span class="small">Workspace active</span>
+                <div class="top-avatar" id="topAvatar">L</div>
+            </div>
+        </header>
+
+        <div class="content-area">
+            <div id="noProject" class="alert alert-info d-none">Create a project to get started.</div>
+
+            <section id="page-dashboard" class="page-section">
+                <div class="welcome-row">
+                    <div>
+                        <h3>Welcome back, <span id="welcomeName">User</span> 👋</h3>
+                        <p>Here's what's happening with your project today.</p>
+                    </div>
+                    <button class="btn btn-primary" id="btnNewProject" onclick="showPage('projects')"><i class="bi bi-plus-lg"></i> New Project</button>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3"><div class="stat-card"><div class="stat-icon purple"><i class="bi bi-folder2-open"></i></div><span>Total Projects</span><h2 id="totalProjects">0</h2><small>In your workspace</small></div></div>
+                    <div class="col-md-3"><div class="stat-card"><div class="stat-icon blue"><i class="bi bi-calendar-check"></i></div><span>Total Sprints</span><h2 id="totalSprints">0</h2><small>Planned iterations</small></div></div>
+                    <div class="col-md-3"><div class="stat-card"><div class="stat-icon orange"><i class="bi bi-list-check"></i></div><span>Total Tasks</span><h2 id="totalTasks">0</h2><small>Across selected project</small></div></div>
+                    <div class="col-md-3"><div class="stat-card"><div class="stat-icon green"><i class="bi bi-check-circle"></i></div><span>Completed</span><h2 id="completedTasks">0</h2><small>Finished tasks</small></div></div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-lg-7"><div class="panel"><div class="panel-heading"><div><h5>Task Distribution</h5><small>Current project progress</small></div></div><canvas id="taskChart" height="220"></canvas></div></div>
+                    <div class="col-lg-5"><div class="panel"><h5>Project Completion</h5><div class="progress-ring"><strong id="completion">0%</strong></div><p class="text-secondary text-center small">Tasks completed successfully</p><div class="d-flex justify-content-between small"><span>Completed</span><strong id="doneCount">0</strong></div><div class="d-flex justify-content-between small mt-2"><span>Remaining</span><strong id="remainingCount">0</strong></div></div></div>
+                </div>
+            </section>
+
+            <section id="page-projects" class="page-section">
+                <div class="section-heading"><div><h3>Projects</h3><p>Manage your team's projects.</p></div></div>
+                <div class="panel mb-3" id="projectCreatePanel">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5>Create New Project</h5>
+                        <span class="badge bg-primary">Product Owner Exclusive</span>
+                    </div>
+                    <div id="projectRoleNotice" class="alert alert-secondary d-none mb-0">
+                        <i class="bi bi-lock-fill me-1"></i> Only <strong>Product Owners</strong> can create new projects. You can open and view workspace projects below.
+                    </div>
+                    <form id="projectForm" class="row g-2">
+                        <div class="col-md-5"><input class="form-control" id="projectName" placeholder="Project name" required></div>
+                        <div class="col-md-5"><input class="form-control" id="projectDescription" placeholder="Project description"></div>
+                        <div class="col-md-2"><button class="btn btn-primary w-100">Create</button></div>
+                    </form>
+                </div>
+                <div id="projectList" class="row g-3"></div>
+            </section>
+
+            <section id="page-backlog" class="page-section d-none">
+                <div class="section-heading"><div><h3>Product Backlog</h3><p>Prioritize and organize user stories.</p></div></div>
+                <div class="panel mb-3" id="storyCreatePanel">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5>Add User Story</h5>
+                        <span class="badge bg-primary">Product Owner Exclusive</span>
+                    </div>
+                    <div id="storyRoleNotice" class="alert alert-secondary d-none mb-0">
+                        <i class="bi bi-lock-fill me-1"></i> Only <strong>Product Owners</strong> can add and prioritize user stories in the backlog.
+                    </div>
+                    <form id="storyForm" class="row g-2">
+                        <div class="col-md-4"><input class="form-control" id="storyTitle" placeholder="Story title" required></div>
+                        <div class="col-md-3"><input class="form-control" id="storyDescription" placeholder="Description"></div>
+                        <div class="col-md-2"><select class="form-select" id="storyPriority"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select></div>
+                        <div class="col-md-1"><input class="form-control" id="storyPoints" type="number" min="1" value="3"></div>
+                        <div class="col-md-2"><button class="btn btn-primary w-100">Add Story</button></div>
+                    </form>
+                </div>
+                <div class="panel"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>User Story</th><th>Priority</th><th>Points</th><th>Status</th><th>Actions</th></tr></thead><tbody id="storyList"></tbody></table></div></div>
+            </section>
+
+            <section id="page-sprints" class="page-section d-none">
+                <div class="section-heading"><div><h3>Sprint Planning</h3><p>Organize work into focused iterations.</p></div></div>
+                <div class="panel mb-3" id="sprintCreatePanel">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5>Create Sprint</h5>
+                        <span class="badge bg-primary">Scrum Master & PO</span>
+                    </div>
+                    <div id="sprintRoleNotice" class="alert alert-secondary d-none mb-0">
+                        <i class="bi bi-lock-fill me-1"></i> Only <strong>Scrum Masters</strong> and <strong>Product Owners</strong> can plan iterations and create sprints.
+                    </div>
+                    <form id="sprintForm" class="row g-2">
+                        <div class="col-md-3"><input class="form-control" id="sprintName" placeholder="Sprint name" required></div>
+                        <div class="col-md-3"><input class="form-control" id="sprintGoal" placeholder="Sprint goal"></div>
+                        <div class="col-md-2"><label class="small">Start date</label><input class="form-control" id="sprintStart" type="date" required></div>
+                        <div class="col-md-2"><label class="small">End date</label><input class="form-control" id="sprintEnd" type="date" required></div>
+                        <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100">Create Sprint</button></div>
+                    </form>
+                </div>
+                <div id="sprintList" class="row g-3"></div>
+            </section>
+
+            <section id="page-kanban" class="page-section d-none">
+                <div class="section-heading">
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <h3 class="mb-0">Kanban Board</h3>
+                            <span id="kanbanActiveSprintBadge" class="badge bg-secondary">No Active Sprint</span>
+                        </div>
+                        <p class="mb-0">Track and manage tasks for the active sprint workflow.</p>
+                    </div>
+                </div>
+                <div class="panel mb-3" id="taskCreatePanel">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5>Create Task</h5>
+                        <span class="badge bg-primary">Developer & PO</span>
+                    </div>
+                    <div id="noActiveSprintWarning" class="alert alert-warning d-none mb-0">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i><strong>No active sprint!</strong> Tasks can only be added to an active sprint. Go to <a href="#" onclick="showPage('sprints')" class="alert-link">Sprint Planning</a> to start an iteration first.
+                    </div>
+                    <div id="taskRoleNotice" class="alert alert-secondary d-none mb-0">
+                        <i class="bi bi-lock-fill me-1"></i> Only <strong>Developers</strong> and <strong>Product Owners</strong> can create and manage technical tasks on the Kanban board.
+                    </div>
+                    <form id="taskForm" class="row g-2">
+                        <div class="col-md-3"><input class="form-control" id="taskTitle" placeholder="Task name" required></div>
+                        <div class="col-md-3"><select class="form-select" id="taskStory" required></select></div>
+                        <div class="col-md-3"><select class="form-select bg-light text-primary fw-semibold" id="taskSprint" required></select></div>
+                        <div class="col-md-3"><select class="form-select" id="taskAssignee"><option value="">Assignee (Optional)</option></select></div>
+                        <div class="col-md-12 text-end"><button class="btn btn-primary">Add Task to Active Sprint</button></div>
+                    </form>
+                </div>
+                <div class="kanban-board">
+                    <div class="kanban-column"><h6>TO DO <span id="countTodo">0</span></h6><div id="todoTasks" class="task-list"></div></div>
+                    <div class="kanban-column"><h6>IN PROGRESS <span id="countProgress">0</span></h6><div id="progressTasks" class="task-list"></div></div>
+                    <div class="kanban-column"><h6>REVIEW <span id="countReview">0</span></h6><div id="reviewTasks" class="task-list"></div></div>
+                    <div class="kanban-column"><h6>DONE <span id="countDone">0</span></h6><div id="doneTasks" class="task-list"></div></div>
+                </div>
+            </section>
+
+            <section id="page-analytics" class="page-section d-none">
+                <div class="section-heading"><div><h3>Agile Analytics</h3><p>Measure team delivery and sprint performance.</p></div></div>
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <div class="panel">
+                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                                <div>
+                                    <h5 class="mb-0">Sprint Burndown</h5>
+                                    <p class="small text-secondary mb-0">Track remaining sprint effort over time (Ideal vs. Actual).</p>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <select id="burndownSprintSelect" class="form-select form-select-sm" style="min-width: 170px;">
+                                        <!-- Populated dynamically with sprints -->
+                                    </select>
+                                </div>
+                            </div>
+                            <div id="burndownEmptyState" class="alert alert-light border text-center py-4 d-none mb-0">
+                                <i class="bi bi-graph-down fs-3 text-secondary mb-2 d-block"></i>
+                                <span id="burndownEmptyMessage" class="text-secondary small">No sprint or tasks available to generate burndown chart.</span>
+                            </div>
+                            <div id="burndownChartContainer">
+                                <canvas id="burndownChart" height="220"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6"><div class="panel"><h5>Story Point Distribution</h5><canvas id="pointsChart" height="220"></canvas></div></div>
+                </div>
+                <div class="panel mt-3"><h5>Velocity</h5><p class="text-secondary small">Completed story points in each sprint.</p><div id="velocityList"></div></div>
+            </section>
+
+            <section id="page-retro" class="page-section d-none">
+                <div class="section-heading"><div><h3>Sprint Retrospective</h3><p>Reflect, learn and continuously improve.</p></div></div>
+                <div class="panel mb-3" id="retroCreatePanel">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5>Submit Retrospective</h5>
+                        <span class="badge bg-primary">Scrum Master & PO</span>
+                    </div>
+                    <div id="retroRoleNotice" class="alert alert-secondary d-none mb-3">
+                        <i class="bi bi-lock-fill me-1"></i> Retrospectives are facilitated by the <strong>Scrum Master</strong> and <strong>Product Owner</strong>. Team members can view past retro entries below.
+                    </div>
+                    <form id="retroForm">
+                        <label class="form-label">Select Sprint</label><select id="retroSprint" class="form-select mb-3" required></select>
+                        <label class="form-label">What went well?</label><textarea id="wentWell" class="form-control mb-3" rows="3" required></textarea>
+                        <label class="form-label">What went wrong?</label><textarea id="wentWrong" class="form-control mb-3" rows="3"></textarea>
+                        <label class="form-label">What can we improve?</label><textarea id="improvements" class="form-control mb-3" rows="3"></textarea>
+                        <button class="btn btn-primary" id="btnSaveRetro">Save Retrospective</button>
+                    </form>
+                    <div id="retroMessage" class="mt-3"></div>
+                </div>
+                <div class="panel">
+                    <h5>Past Retrospective Records</h5>
+                    <div id="retroList"><p class="text-secondary small">Select a sprint above to view its retrospectives.</p></div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<div class="toast-message" id="toast"></div>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
 </body>
 </html>

@@ -40,3 +40,29 @@ class Story(db.Model):
     project_id = db.Column(db.Integer, db.ForeignKey("project.id"), nullable=False)
 
     project = db.relationship("Project", backref="stories")
+
+
+class Sprint(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    goal = db.Column(db.Text)
+    start_date = db.Column(db.Date, nullable=False)
+    end_date = db.Column(db.Date, nullable=False)
+    status = db.Column(db.String(30), default="Planned")
+    project_id = db.Column(db.Integer, db.ForeignKey("project.id"), nullable=False)
+
+    project = db.relationship("Project", backref="sprints")
+
+
+class Task(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text)
+    status = db.Column(db.String(30), default="To Do")
+    assigned_to = db.Column(db.Integer, db.ForeignKey("user.id"))
+    story_id = db.Column(db.Integer, db.ForeignKey("story.id"), nullable=False)
+    sprint_id = db.Column(db.Integer, db.ForeignKey("sprint.id"))
+
+    assignee = db.relationship("User", backref="assigned_tasks")
+    story = db.relationship("Story", backref="tasks")
+    sprint = db.relationship("Sprint", backref="tasks")
