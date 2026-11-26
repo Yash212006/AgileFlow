@@ -491,9 +491,91 @@ def update_task(task_id):
     return jsonify({"success": True, "message": "Task updated."})
 
 
+# SPRINT RETROSPECTIVE
+
+@app.route("/api/sprints/<int:sprint_id>/retrospective", methods=["GET", "POST"])
+@login_required
+def retrospective(sprint_id):
+    sprint = db.session.get(Sprint, sprint_id)
+
+    if not sprint:
+        return error("Sprint not found.", 404)
+
+    if request.method == "POST":
+        if current_user.role not in ["Scrum Master", "Product Owner"]:
+            return error("Access denied: Only Scrum Masters and Product Owners can submit sprint retrospectives.", 403)
+
+        data = request.get_json(silent=True) or {}
+
+        record = Retrospective(
+            sprint_id=sprint.id,
+            went_well=data.get("went_well", ""),
+            went_wrong=data.get("went_wrong", ""),
+            improvements=data.get("improvements", "")
+        )
+
+        db.session.add(record)
+        db.session.commit()
+
+        return jsonify({
+            "success": True,
+            "message": "Retrospective saved."
+        }), 201
+
+    return jsonify([{
+        "id": r.id,
+        "went_well": r.went_well,
+        "went_wrong": r.went_wrong,
+        "improvements": r.improvements,
+        "created_at": r.created_at.isoformat()
+    } for r in sprint.retrospectives])
+
+
+# DASHBOARD ANALYTICS
+
+@app.route("/api/projects/<int:project_id>/dashboard")
+@login_required
+def dashboard(project_id):
+    project = get_project(project_id)
+
+    if not project:
+        return error("Project not found.", 404)
+
+    tasks_list = Task.query.join(Story).filter(
+        Story.project_id == project.id
+    ).all()
+
+    total = len(tasks_list)
+    done = sum(1 for t in tasks_list if t.status == "Done")
+
+    stories = Story.query.filter_by(project_id=project.id).all()
+    sprints_list = Sprint.query.filter_by(project_id=project.id).all()
+
+    return jsonify({
+        "project": project.name,
+        "total_stories": len(stories),
+        "total_sprints": len(sprints_list),
+        "total_tasks": total,
+        "completed_tasks": done,
+        "remaining_tasks": total - done,
+        "completion_percentage": round(done / total * 100, 2) if total else 0,
+        "total_story_points": sum(s.points for s in stories)
+    })
+
+
+# DATABASE INITIALIZATION
+
 with app.app_context():
     db.create_all()
+    # Auto-seed initial demo workspace if empty and not in test mode
+    if not os.environ.get("AGILEFLOW_DB_URI", "").startswith("sqlite:///:memory:"):
+        try:
+            if Project.query.first() is None:
+                from seed import seed_database
+                seed_database()
+        except Exception as e:
+            print(f"Auto-seed check: {e}")
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=True, port=5000)

@@ -215,7 +215,8 @@ function showPage(page) {
         if (page === "backlog") loadStories();
         if (page === "sprints") loadSprints();
         if (page === "kanban") loadKanban();
-        
+        if (page === "analytics") loadAnalytics();
+        if (page === "retro") loadRetro();
     }
 }
 

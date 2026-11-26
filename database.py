@@ -1,3 +1,4 @@
+
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -66,3 +67,14 @@ class Task(db.Model):
     assignee = db.relationship("User", backref="assigned_tasks")
     story = db.relationship("Story", backref="tasks")
     sprint = db.relationship("Sprint", backref="tasks")
+
+
+class Retrospective(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    sprint_id = db.Column(db.Integer, db.ForeignKey("sprint.id"), nullable=False)
+    went_well = db.Column(db.Text)
+    went_wrong = db.Column(db.Text)
+    improvements = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    sprint = db.relationship("Sprint", backref="retrospectives")
